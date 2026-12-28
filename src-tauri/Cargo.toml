@@ -1,0 +1,73 @@
+[package]
+name = "notas-diarias"
+version = "0.6.0"
+description = "Gerchis' Notes: daily notes and tasks"
+authors = ["you"]
+edition = "2024"
+license = "MIT"
+# Hay dos binarios: la aplicación y la CLI (`src/bin/gnotes/`).
+default-run = "notas-diarias"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "tauri_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+# `clock`: la API resuelve `today`, `yesterday` y `tomorrow` con la fecha local.
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+tauri-plugin-single-instance = "2"
+notify-debouncer-mini = "0.8"
+sys-locale = "0.3"
+tauri-plugin-global-shortcut = "2"
+# API local (`api.rs`): solo arranca si se activa en config.ini. Usa el tokio de Tauri.
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query"] }
+# `rt`: el runtime de un hilo de `gnotes mcp`. `sync` y `time`: el canal de SSE (`hooks.rs`) y
+# su aviso periódico (`api.rs`); Tauri ya las usa.
+tokio = { version = "1", default-features = false, features = ["net", "rt", "sync", "time"] }
+# El flujo de SSE de `GET /v1/events`; ya estaba en el árbol de dependencias (axum).
+futures-util = { version = "0.3", default-features = false }
+# Especificación OpenAPI de la API, generada desde los handlers (`/v1/openapi.json`).
+utoipa = { version = "5", default-features = false, features = ["macros"] }
+utoipa-axum = "0.2"
+# Token de la API y etag de las notas; ya estaban en el árbol de dependencias.
+getrandom = "0.3"
+sha2 = "0.10"
+# Cliente HTTP de la CLI (`gnotes`): síncrono y sin TLS, solo habla con 127.0.0.1.
+ureq = { version = "3", default-features = false }
+# Servidor MCP de la CLI (`gnotes mcp`), por stdio. Solo lo enlaza `gnotes.exe`.
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io"] }
+# Carpeta Documentos para la CLI, que no arranca Tauri; la misma que usa Tauri.
+dirs = "7"
+tauri-plugin-notification = "2"
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+# Mismas versiones que usa wry, para ampliar el menú contextual nativo de WebView2.
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_System_Com"] }
+windows-core = "0.62"
+

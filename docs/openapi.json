@@ -1,0 +1,2474 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gerchis' Notes local API",
+    "description": "Local HTTP API of Gerchis' Notes. It only listens on 127.0.0.1 and is off unless `[api] enabled = true` (or `[mcp] enabled = true`) is set in config.ini. Every request needs `Authorization: Bearer <token>`, with the token in `config/api/token`. Requests that write need `Content-Type: application/json`. Dates are `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`. Errors are `{ code, message }`, with `message` in the app's language.",
+    "contact": {
+      "name": "you"
+    },
+    "license": {
+      "name": ""
+    },
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:47615",
+      "description": "Default port; change it with `[api] port`"
+    }
+  ],
+  "paths": {
+    "/v1/days": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "description": "Per day with something: pending and done tasks, whether it has a note, and recurring tasks planned (after today).",
+        "operationId": "days",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "At most 92 days after `from`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DayMark"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalidRange`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{date}/import": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Brings the pending tasks of `from` to this day, as the app's import does.",
+        "operationId": "import",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{date}/planned": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Recurring tasks that will be created on that day (only after today), without writing anything. Ids are rule ids.",
+        "operationId": "planned",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Planned"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{date}/tasks": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "operationId": "list_tasks",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "Nest subtasks in `children`",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskListing"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Creates a task at the end of the top level or of its parent's children, all in one transaction. A parent created by `parentText` takes the recurrence of the new task as a host only.",
+        "operationId": "create_task",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTaskBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`emptyTask`, `parentConflict`, `parentOtherDay`, `invalidFrequency`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`parentMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`duplicateTask`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "description": "Server-Sent Events with the same events and envelope the hooks get (see the hooks docs): `event:` is the event name, `id:` its id and `data:` the JSON envelope `{ event, id, at, source, data }`. `note.saved` comes grouped, as for the hooks; `note.template` never comes. A comment is sent every 15 s without events. There is no replay: events that happen while disconnected are lost. A client that falls far behind is disconnected, and should reconnect.",
+        "operationId": "events",
+        "responses": {
+          "200": {
+            "description": "The stream of events",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notes": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "description": "Several notes, by ascending date. Give `from` and `to` (at most 92 days) or `dates`, not both. The page holds about `maxChars` characters of content; notes are never cut, so it may end early and `next` says where to go on from (`null` when done). A single note larger than the limit comes whole, alone. Days without a note are listed in `missing`.",
+        "operationId": "notes",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day of a range",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day of a range",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dates",
+            "in": "query",
+            "description": "Comma separated dates, at most 92",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxChars",
+            "in": "query",
+            "description": "Lower the 200000 characters limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalidRange`, `invalidDate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notes/{date}": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "note",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`etag` is a hash of the content, also in the `ETag` header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`noteMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notes"
+        ],
+        "description": "Replaces the note. With `If-Match`, only if it still has that etag.",
+        "operationId": "replace_note",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Etag of the last read",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Etag"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`noteConflict`: the note changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notes/{date}/append": {
+      "post": {
+        "tags": [
+          "notes"
+        ],
+        "description": "Adds the text at the end, on a new line, keeping the file's line endings. Creates the note if missing.",
+        "operationId": "append_note",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Etag"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recurrences": {
+      "get": {
+        "tags": [
+          "recurrences"
+        ],
+        "operationId": "rules",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "Nest them in `children`",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleInfo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recurrences/upcoming": {
+      "get": {
+        "tags": [
+          "recurrences"
+        ],
+        "description": "Recurring tasks planned per day, only days with some.",
+        "operationId": "upcoming",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Default tomorrow; never today or before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Default a week from `from`; at most 92 days",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Planned"
+                    }
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalidRange`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recurrences/{id}": {
+      "get": {
+        "tags": [
+          "recurrences"
+        ],
+        "operationId": "rule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Rule id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "With its descendants in `children`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`ruleMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "recurrences"
+        ],
+        "description": "Cancels the rule, its descendants and the hosts left without children. Existing copies stay.",
+        "operationId": "cancel_rule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Rule id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`ruleMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "operationId": "task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Deletes the task and its subtasks.",
+        "operationId": "delete_task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Partial change, in one transaction: text and state first, then the parent (the task goes last among its new siblings). Starting a task reopens it; completing it clears `inProgress`. `parent` is in the response only if `parentId` or `parentText` was sent. A task that is no longer in progress has its timer paused, which writes the elapsed time in its text. The text sent is saved as it is, elapsed time included: to control the timer use `/timer`.",
+        "operationId": "patch_task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patched"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalidChange` (done and inProgress both true), `parentConflict`, `moveIntoItself`, `parentOtherDay`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`, `parentMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`duplicateTask`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/move": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "operationId": "move_task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "`parent` is `null` at the top level",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`parentConflict`, `moveIntoItself`, `parentOtherDay`, `invalidChange` (no parent given)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`, `parentMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/recurrence": {
+      "put": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Makes the task recurring with its subtasks (its parents host it) and creates today's copies that are due. Nothing if it already was.",
+        "operationId": "set_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurrenceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`invalidFrequency`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Stops repeating the task and its recurring subtasks. Existing copies stay.",
+        "operationId": "cancel_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/timer": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Controls the timer of a task whose text has a countdown (`[30m]`) or a stopwatch (`[>]`). `start` goes on from where it was, puts the task in progress (reopening it if it was done) and pauses any other running timer, of any day. `pause` writes the elapsed time in the text (`[30m>12m3s]`). `reset` stops it and removes that time. `pause` and `reset` don't change the state of the task. Starting a running timer or pausing a stopped one does nothing.",
+        "operationId": "set_timer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Task id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`noTimer` (its text has no timer tag), `invalidTimerAction`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `mcpDisabled`, `accessDenied`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`taskMissing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ui/open": {
+      "post": {
+        "tags": [
+          "window"
+        ],
+        "description": "Shows the window on that day and, with `focus`, puts the cursor in the tasks or at the end of the note (unfolding that section), as the quick task and quick note shortcuts do. If the note being edited can't be saved, the window stays on its day.",
+        "operationId": "ui_open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`invalidDate`, `invalidRequest` (unknown `focus`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `accessDenied` (MCP token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/window/hide": {
+      "post": {
+        "tags": [
+          "window"
+        ],
+        "description": "Hides the window in the tray, as closing it does; the app saves the note first. Needs `Content-Type: application/json` (send `{}`).",
+        "operationId": "window_hide",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `accessDenied` (MCP token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/window/show": {
+      "post": {
+        "tags": [
+          "window"
+        ],
+        "description": "Shows the window, brought to the front. Needs `Content-Type: application/json` (the body is ignored; send `{}`).",
+        "operationId": "window_show",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `accessDenied` (MCP token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/window/toggle": {
+      "post": {
+        "tags": [
+          "window"
+        ],
+        "description": "Hides the window if it is visible and not minimized; otherwise shows it. Needs `Content-Type: application/json` (send `{}`).",
+        "operationId": "window_toggle",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`apiDisabled`, `accessDenied` (MCP token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AppendBody": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "Count": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Created": {
+        "type": "object",
+        "description": "The new task and its parent (`null` at the top level).",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "parent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParentResult"
+              }
+            ]
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          }
+        }
+      },
+      "DayMark": {
+        "type": "object",
+        "description": "What a day has.",
+        "required": [
+          "pending",
+          "done",
+          "note",
+          "planned"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "boolean",
+            "description": "It has a non-empty note."
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "planned": {
+            "type": "integer",
+            "description": "Recurring tasks planned (only on days after today).",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "description": "An error. `message` is in the app's language; `code` tells what happened without\ndepending on the text (it's also the key of the text, `error.<code>`).",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "`taskMissing`, `duplicateTask`, `noteConflict`…"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Etag": {
+        "type": "object",
+        "required": [
+          "etag"
+        ],
+        "properties": {
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportBody": {
+        "type": "object",
+        "required": [
+          "from"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          }
+        }
+      },
+      "MoveBody": {
+        "type": "object",
+        "required": [
+          "index"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "Position among the new siblings, not counting the task itself.",
+            "minimum": 0
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`null` is the top level. Give this or `parentText`."
+          },
+          "parentText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Moved": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParentResult"
+              }
+            ]
+          }
+        }
+      },
+      "NewTaskBody": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`daily`, `weekly` or `monthly`: makes it recurring at once."
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Parent by id (same day). Give this or `parentText`, or neither for the top level."
+          },
+          "parentText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parent by its text, unique in the day (case and surrounding spaces ignored). Created at\nthe end of the top level if no task has it."
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "Note": {
+        "type": "object",
+        "description": "The note of a day.",
+        "required": [
+          "date",
+          "content",
+          "etag"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "etag": {
+            "type": "string",
+            "description": "Hash of the content, for `If-Match`."
+          }
+        }
+      },
+      "NoteBody": {
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "NotesPage": {
+        "type": "object",
+        "description": "Several notes, by ascending date.",
+        "required": [
+          "notes",
+          "missing"
+        ],
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Days of the request without a note (before `next`)."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where to go on from if not all of them fit; `null` when done."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          }
+        }
+      },
+      "OpenBody": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`."
+          },
+          "focus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`tasks` or `note`: where the cursor goes. Without it, the day is only shown."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ParentResult": {
+        "type": "object",
+        "description": "The parent of a task, and whether it was created for it (by `parentText`).",
+        "required": [
+          "task",
+          "created"
+        ],
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          }
+        }
+      },
+      "PatchBody": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "inProgress": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "New parent by id; `null` moves the task to the top level. It goes last among its new siblings."
+          },
+          "parentText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New parent by text, created if missing."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Patched": {
+        "type": "object",
+        "description": "The changed task.",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "parent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParentResult",
+                "description": "Only if `parentId` or `parentText` was sent; `null` is the top level."
+              }
+            ]
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          }
+        }
+      },
+      "Planned": {
+        "type": "object",
+        "description": "A recurring task planned for a future day: it doesn't exist yet and can't be changed.",
+        "required": [
+          "id",
+          "text",
+          "title",
+          "tags",
+          "frequency",
+          "position"
+        ],
+        "properties": {
+          "frequency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rule id, not a task id."
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Rule of its planned parent; `null` at the top level of the planned ones."
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Order among all the day's planned tasks."
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "What the tags in `text` say; `{}` without tags."
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "`text` without its bracketed tags."
+          }
+        }
+      },
+      "RecurrenceBody": {
+        "type": "object",
+        "required": [
+          "frequency"
+        ],
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "description": "`daily`, `weekly` or `monthly`."
+          }
+        }
+      },
+      "RuleInfo": {
+        "type": "object",
+        "description": "The rule of a recurring task (`/recurrences`), not the copy of a day.",
+        "required": [
+          "id",
+          "text",
+          "title",
+          "tags",
+          "frequency",
+          "hostOnly",
+          "anchor",
+          "lastDate"
+        ],
+        "properties": {
+          "anchor": {
+            "type": "string",
+            "description": "Date of the task when it was made recurring: gives the weekday (`weekly`) or the day of\nthe month (`monthly`; the last one in shorter months)."
+          },
+          "children": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleInfo"
+            },
+            "description": "Only in nested lists and in `/recurrences/{id}`."
+          },
+          "frequency": {
+            "type": "string",
+            "description": "`daily`, `weekly` or `monthly`."
+          },
+          "hostOnly": {
+            "type": "boolean",
+            "description": "It only hosts recurring children: it's never due by itself, and its `frequency` is unused."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastDate": {
+            "type": "string",
+            "description": "Last day with a copy: a deleted copy doesn't come back that day."
+          },
+          "nextDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next day after today when it's due (itself or a descendant)."
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "What the tags in `text` say; `{}` without tags."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text of the last edit of any of its copies, without the elapsed time of a timer; new copies get it."
+          },
+          "title": {
+            "type": "string",
+            "description": "`text` without its bracketed tags."
+          },
+          "todayTaskId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Today's copy, if there is one."
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "appVersion",
+          "apiVersion",
+          "today",
+          "lang",
+          "windowVisible"
+        ],
+        "properties": {
+          "access": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with the MCP token: what the agent may do (`read`, `write` or `full`)."
+          },
+          "apiVersion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Changes only when something stops being compatible.",
+            "minimum": 0
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "description": "Code of the app's language (`en`, `es`…), the one of every `message`."
+          },
+          "today": {
+            "type": "string",
+            "description": "Today's local date, `YYYY-MM-DD`."
+          },
+          "windowVisible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Tags": {
+        "type": "object",
+        "description": "What the tags in the text of a task say. Only what is there: `{}` without tags.",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`#work`, without the `#`, in the order of the text. Not repeated, ignoring case."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The `http://` and `https://` addresses, as written and in the order of `title`."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`[@Ana]`, only the name, in the order of the text. Not repeated, ignoring case. `title` has them as `@Ana`."
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 with `[!]` (high), 2 with `[!!]` (urgent).",
+            "minimum": 0
+          },
+          "time": {
+            "$ref": "#/components/schemas/Time",
+            "description": "`[15:00]` or `[15:00-16:00]`."
+          },
+          "timer": {
+            "$ref": "#/components/schemas/Timer",
+            "description": "`[30m]` (countdown) or `[>]` (stopwatch). How it is going is in the task's `timer`."
+          }
+        }
+      },
+      "Task": {
+        "type": "object",
+        "description": "A task of a day.",
+        "required": [
+          "id",
+          "date",
+          "text",
+          "title",
+          "tags",
+          "done",
+          "inProgress",
+          "position"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inProgress": {
+            "type": "boolean",
+            "description": "In progress. Never together with `done`."
+          },
+          "parentId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Parent task, of the same day; `null` at the top level."
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Order among its siblings (same `parentId`), ascending."
+          },
+          "recurrence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How often it repeats (`daily`, `weekly`, `monthly`; see `recurrence.rs`), or `null`."
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "What the tags in `text` say; `{}` without tags."
+          },
+          "text": {
+            "type": "string"
+          },
+          "timer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimerStatus",
+                "description": "How its timer is going; `null` without a timer tag."
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "`text` without its bracketed tags; empty if there is nothing else. Links, categories and people (`@Ana`) stay."
+          }
+        }
+      },
+      "TaskListing": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskNode"
+            }
+          }
+        ],
+        "description": "Flat (by `position`, every level) or, with `?tree=true`, nested in `children`."
+      },
+      "TaskNode": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Task"
+          },
+          {
+            "type": "object",
+            "required": [
+              "children"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TaskNode"
+                }
+              }
+            }
+          }
+        ],
+        "description": "A task with its subtasks, in nested lists."
+      },
+      "Time": {
+        "type": "object",
+        "description": "A time of the task's day, local, as `HH:MM` (24 hours).",
+        "required": [
+          "start"
+        ],
+        "properties": {
+          "end": {
+            "type": "string",
+            "description": "Later than `start`, on the same day."
+          },
+          "notifyBefore": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many minutes before `start` the app shows a notification: 0 with `[15:00!]`, 10 with\n`[15:00 !10m]`. Without it, no notification.",
+            "minimum": 0
+          },
+          "start": {
+            "type": "string",
+            "description": "Without `end`, the time limit."
+          }
+        }
+      },
+      "Timer": {
+        "type": "object",
+        "description": "The timer of a task, as its tag says.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "duration": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seconds, from 1 to 86400. Only in a countdown.",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TimerKind"
+          },
+          "notify": {
+            "type": "boolean",
+            "description": "`true` with `[30m!]`: the app shows a notification at zero. Otherwise it's not there."
+          }
+        }
+      },
+      "TimerBody": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`start`, `pause` or `reset`."
+          }
+        }
+      },
+      "TimerKind": {
+        "type": "string",
+        "description": "`countdown` goes down from its duration, and below zero; `stopwatch` goes up from 0.",
+        "enum": [
+          "countdown",
+          "stopwatch"
+        ]
+      },
+      "TimerState": {
+        "type": "string",
+        "description": "`idle` is stopped with nothing elapsed; `paused`, stopped with something.",
+        "enum": [
+          "idle",
+          "running",
+          "paused"
+        ]
+      },
+      "TimerStatus": {
+        "type": "object",
+        "description": "How the timer of a task is going, at the time of the answer.",
+        "required": [
+          "state",
+          "elapsed"
+        ],
+        "properties": {
+          "elapsed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds."
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds left of a countdown, negative past zero. Not in a stopwatch."
+          },
+          "runningSince": {
+            "type": "string",
+            "description": "Only while running: when it would have started without pauses, so now minus it is what\nhas elapsed. RFC 3339."
+          },
+          "state": {
+            "$ref": "#/components/schemas/TimerState"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Contents of config/api/token (or config/api/mcp-token for gnotes mcp)"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "status",
+      "description": "The running app"
+    },
+    {
+      "name": "notes",
+      "description": "One Markdown note per day"
+    },
+    {
+      "name": "tasks",
+      "description": "Tasks of each day, in a tree"
+    },
+    {
+      "name": "recurrences",
+      "description": "Rules of recurring tasks (not each day's copies)"
+    },
+    {
+      "name": "calendar",
+      "description": "Marks per day"
+    },
+    {
+      "name": "window",
+      "description": "Show, hide and open the app's window (not with the MCP token)"
+    },
+    {
+      "name": "events",
+      "description": "What happens in the app, as the hooks get it"
+    }
+  ]
+}
