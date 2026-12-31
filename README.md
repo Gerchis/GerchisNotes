@@ -33,7 +33,7 @@ The interface is in English and Spanish, and you can [add more languages](#langu
 Download `GerchisNotes_x.y.z_x64-setup.exe` from the [Releases](../../releases) page and run it. If there is no release yet, [build it from source](#development).
 
 - The installer isn't signed, so Windows SmartScreen may show a warning.
-- The `-setup.exe` installer also adds the `gnotes` command to your `PATH`. The `.msi` doesn't.
+- The installer also adds the `gnotes` command to your `PATH`.
 
 ## First steps
 
@@ -249,7 +249,7 @@ You need Windows, Node 26 or later, [pnpm](https://pnpm.io), [Rust](https://rust
 ```sh
 pnpm install
 pnpm tauri dev      # run in development
-pnpm tauri build    # installers, in src-tauri/target/release/bundle
+pnpm tauri build    # installer, in src-tauri/target/release/bundle
 ```
 
 Tests:

@@ -2,7 +2,7 @@
 name = "notas-diarias"
 version = "0.6.0"
 description = "Gerchis' Notes: daily notes and tasks"
-authors = ["you"]
+authors = ["Gerchis"]
 edition = "2024"
 license = "MIT"
 # Hay dos binarios: la aplicación y la CLI (`src/bin/gnotes/`).

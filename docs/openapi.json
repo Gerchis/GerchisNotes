@@ -4,10 +4,11 @@
     "title": "Gerchis' Notes local API",
     "description": "Local HTTP API of Gerchis' Notes. It only listens on 127.0.0.1 and is off unless `[api] enabled = true` (or `[mcp] enabled = true`) is set in config.ini. Every request needs `Authorization: Bearer <token>`, with the token in `config/api/token`. Requests that write need `Content-Type: application/json`. Dates are `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`. Errors are `{ code, message }`, with `message` in the app's language.",
     "contact": {
-      "name": "you"
+      "name": "Gerchis"
     },
     "license": {
-      "name": ""
+      "name": "MIT",
+      "identifier": "MIT"
     },
     "version": "1"
   },
